@@ -18,25 +18,28 @@ npm run build
 cd ..
 ```
 
-### Source the virtual environment
+### Create Source the virtual environment
 
 #### Linux / Mac
 ```shell
 cd server
+uv venv
 source .venv/bin/activate
 ```
 
 #### Windows Powershell:
 
 ```shell
-cd server 
+cd server
+uv venv
 .venv\bin\activate.ps1
 ```
 
 #### Windows CMD:
 
 ```shell
-cd server 
+cd server
+uv venv
 .venv\bin\activate.bat
 ```
 
@@ -46,6 +49,10 @@ cd server
 uv pip install -e . --force-reinstall
 uv sync
 ```
+
+### Build any engines
+
+Make sure that any engine implementations inside of `/engines/` are fully built / compiled, otherwise the server will error-out when validating them on startup.
 
 ### Start the server
 
