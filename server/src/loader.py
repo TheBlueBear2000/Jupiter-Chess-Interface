@@ -34,6 +34,7 @@ class Loader:
             engine.tuning_set_params({})
         except Exception as e:
             if isinstance(e, NotImplementedError):
+                print(f"Engine process terminated", flush=True)
                 process.terminate()
                 return False
 
@@ -41,9 +42,11 @@ class Loader:
             _ = engine.tuning_get_params()
         except Exception as e:
             if isinstance(e, NotImplementedError):
+                print(f"Engine process terminated", flush=True)
                 process.terminate()
                 return False 
 
+        print(f"Engine process terminated", flush=True)
         process.terminate()
         return True
 
@@ -73,9 +76,17 @@ class Loader:
         env["PYTHONPATH"] = os.path.pathsep.join(additional_paths)
 
         port: int = get_free_port()
-        proc: subprocess.Popen[bytes] = subprocess.Popen([python_exec, "src/run_engine.py", str(engine_dir), str(port)], env=env)
-        # TODO: Test
-        # time.sleep(1.0)
+
+        runner_dir: Path = Path("src") / "run_engine.py"
+        runner_dir = runner_dir.resolve()
+        engine_dir = engine_dir.resolve()
+
+        # Try with detected python executable, fall back to just trying 'python' (could work on windows)
+        proc: subprocess.Popen[bytes] | None = None
+        try:
+            proc = subprocess.Popen([python_exec, str(runner_dir), str(engine_dir), str(port)], env=env)
+        except:
+            proc = subprocess.Popen(["python", str(runner_dir), str(engine_dir), str(port)], env=env)
 
         # Poll the process to see if it is ready before returning
         while True:

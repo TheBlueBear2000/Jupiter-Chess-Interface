@@ -157,19 +157,17 @@ export class TuningBoard {
 
     private async pollEventQueue() {
         // Skip this poll if our queue is empty
-        const queueEmpty: boolean = this.eventQueue.size() == 0;
-        if (!queueEmpty) await this.handleEvent(this.eventQueue.pop()!);
+        const queueSize: number = this.eventQueue.size();
+        if (queueSize > 0) await this.handleEvent(this.eventQueue.pop()!);
 
-        // Only continue polling if the tuning is not finished
         if (!this.tuningDone) {
-            var timeoutMs: number = 200;
-            if (queueEmpty) {
-                timeoutMs = 50; // Wait a bit before polling the queue again
-            } else if (!this.tuningRunning) {
-                this.pollEventQueue(); // Poll immediately if events in queue but tuning over
-                return;
+            // Poll as fast as possible if tournament done
+            if (queueSize > 0 && !this.tuningRunning) {
+                this.pollEventQueue();
             }
-            setTimeout(async () => await this.pollEventQueue(), timeoutMs);
+
+            // Normal spaced out polling 
+            setTimeout(async () => await this.pollEventQueue(), 50);
         }
     }
 

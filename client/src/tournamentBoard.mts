@@ -1,6 +1,6 @@
 import { api } from "./api.mjs";
 import type { TimeControlInfo } from "./board.mjs";
-import { BoardController, BoardCoordinate, Color, oppositeColor } from "./boardController.mjs";
+import { BoardController, Color, oppositeColor } from "./boardController.mjs";
 import { BoardRenderer } from "./boardRenderer.mjs";
 import { CountdownTimer, type TimerDisplay } from "./countdown.mjs";
 import { START_FEN } from "./fenParser.mjs";
@@ -232,19 +232,17 @@ export class TournamentBoard {
 
     private async pollEventQueue() {
         // Skip this poll if our queue is empty
-        const queueEmpty: boolean = this.eventQueue.size() == 0;
-        if (!queueEmpty) await this.handleEvent(this.eventQueue.pop()!);
+        const queueSize: number = this.eventQueue.size();
+        if (queueSize > 0) await this.handleEvent(this.eventQueue.pop()!);
 
-        // Only continue polling if the tournament is not finished
         if (!this.tournamentDone) {
-            var timeoutMs: number = 400; // Nice slow rate to see animations
-            if (queueEmpty) {
-                timeoutMs = 50; // Wait a bit before polling the queue again
-            } else if (!this.tournamentRunning) {
-                this.pollEventQueue(); // Poll immediately if events in queue but tournament over
-                return;
+            // Poll as fast as possible if tournament done
+            if (queueSize > 0 && !this.tournamentRunning) {
+                this.pollEventQueue();
             }
-            setTimeout(async () => await this.pollEventQueue(), timeoutMs);
+
+            // Normal spaced out polling 
+            setTimeout(async () => await this.pollEventQueue(), 50);
         }
     }
 
@@ -298,18 +296,7 @@ export class TournamentBoard {
 
                 const move: Move = Move.fromLan(this.controller.getState(), update.move!);
                 this.controller.makeMove(move);
-                this.renderer.setHidden([move.from, move.to]);
-                this.renderer.animatePieceBetween(
-                    move.piece,
-                    move.color,
-                    BoardCoordinate.fromIndex(move.from),
-                    BoardCoordinate.fromIndex(move.to),
-                    this.controller.getState(),
-                    () => {
-                        this.renderer.clearHidden();
-                        this.renderer.drawPieces(this.controller.getState());
-                    },
-                );
+                this.renderer.drawPieces(this.controller.getState());
 
                 this.blackTimer!.setMs(update.black_ms!);
                 this.whiteTimer!.setMs(update.white_ms!);

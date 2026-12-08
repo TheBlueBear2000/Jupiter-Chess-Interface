@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 import asyncio
 from collections.abc import AsyncIterable
 
@@ -10,6 +12,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from src.engine_wrapper import EngineWrapper
 from src.board import GameOverReason
@@ -28,11 +31,9 @@ class State(BaseModel):
     
     turn: Color = Color.WHITE
 
-    # white_engine: BaseEngine | None = None
     white_engine: EngineWrapper | None = None
     white_engine_process: subprocess.Popen[bytes] | None = None
 
-    # black_engine: BaseEngine | None = None
     black_engine: EngineWrapper | None = None
     black_engine_process: subprocess.Popen[bytes] | None = None
 
@@ -59,8 +60,6 @@ async def init():
     for dir_path in loader.engine_dirs:
          if await loader.is_tunable(dir_path):
             tunable_engines[dir_path.name] = dir_path
-
-    print(tunable_engines)
 
     initialised = True
 
@@ -115,6 +114,14 @@ class StartTuningInfoModel(BaseModel):
 mimetypes.add_type("text/javascript", ".mjs")
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # ==================== FastAPI Endpoints ==================== 
 
@@ -217,10 +224,16 @@ async def game_over(_request: Request):
     print("\n\n=== GAME OVER ===\n")
     if state.white_engine is not None:
         print("White Engine Post Game Metrics:")
-        state.white_engine.game_over()
+        try:
+            state.white_engine.game_over()
+        except:
+            pass
     if state.black_engine is not None:
         print("Black Engine Post Game Metrics:")
-        state.black_engine.game_over()
+        try:
+            state.black_engine.game_over()
+        except:
+            pass
 
     return NO_RESPONSE
 
@@ -290,6 +303,7 @@ async def start_tournament(request: Request) -> StreamingResponse:
         stream_tournament(), 
         media_type="text/event-stream", 
         headers={
+            "Access-Control-Allow-Origin": "*",
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no"
@@ -410,6 +424,7 @@ async def start_tuning(request: Request) -> StreamingResponse:
         stream_tuning(), 
         media_type="text/event-stream", 
         headers={
+            "Access-Control-Allow-Origin": "*",
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no"
